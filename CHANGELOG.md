@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- All builds use one fixed signing key (kept in GitHub secrets) and are published to GitHub Releases, so updates install over old versions.
+
 ## 0.2.0
 - Home: "Quote of the day" card at the top (same quote all day, no notification needed), Random button, and sorting (newest, oldest, author A-Z, favorites first; remembered).
 - Quote cards: four styles (Dark, Light, Gold, Black) with a live preview before sharing; your choice is remembered.

@@ -13,30 +13,32 @@ android {
         versionCode = 2; versionName = "0.2.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
-    // Signing key comes from the environment (GitHub secrets), never from the repository.
-    // Without it the debug key signs BOTH debug and release, so the release APK is always installable.
-    val keyFile = System.getenv("KEYSTORE_FILE")
-    val haveKey = keyFile != null && file(keyFile).exists()
+    // Signing: the private key is NEVER in the repository. CI passes it through the secrets
+    // KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (see README). With the same key on every
+    // build, a new APK installs over the old one as an update. Without the secrets (local build, forks)
+    // the normal debug key is used, so the project still builds.
+    val ciKey = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
-        if (haveKey) create("fixed") {
-            storeFile = file(keyFile!!)
+        if (ciKey != null) create("fixed") {
+            storeFile = ciKey
             storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = System.getenv("KEY_ALIAS")
             keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
+    val appSigning = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
     buildTypes {
-        debug { if (haveKey) signingConfig = signingConfigs.getByName("fixed") }
+        debug { signingConfig = appSigning }
         release {
-            signingConfig = if (haveKey) signingConfigs.getByName("fixed") else signingConfigs.getByName("debug")
+            signingConfig = appSigning
             isMinifyEnabled = true; isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    lint { checkReleaseBuilds = false; abortOnError = false }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    lint { abortOnError = false; checkReleaseBuilds = false }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
